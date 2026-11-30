@@ -1,19 +1,11 @@
 class FoamGirl extends ComicSource {
     name = "FoamGirl"
     key = "foamgirl"
-    version = "1.2.1"
+    version = "1.2.2"
     minAppVersion = "1.6.0"
     url = "https://cdn.jsdelivr.net/gh/meaninglesslyy/venera-config@main/real_person_photo_book/foamgirl.js"
 
     base = "https://foamgirl.net"
-
-    // 站点是 WordPress + CX-UDY 主题，纯 HTML 抓取，无加密无签名
-    // 列表结构有两种：
-    //   li.i_list   图片网格（首页/分类/搜索/相关推荐），封面在 img[data-original]，带 !320x440 缩略图后缀
-    //   li.img_list 文字列表（/download 分类），封面在 img[src]，无后缀
-    // 详情页图集容器：div#image_div > p > a.imageclick-imgbox[href] 为原图
-    // 图集分页：/{id}.html, /{id}_2.html, /{id}_3.html ...
-
     headers() {
         return {
             "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/126.0.0.0 Safari/537.36",
@@ -60,6 +52,9 @@ class FoamGirl extends ComicSource {
         let cover = img ? (this.attr(img, "data-original") || this.attr(img, "src")) : ""
         // 去掉 !320x440 之类的缩略图后缀，拿原图
         cover = cover.replace(/!.*$/, "")
+
+        // 记下列表封面，详情页要用同一张
+        if (cover) this.coverCache[id] = cover
 
         return new Comic({
             id: id,
@@ -322,7 +317,9 @@ class FoamGirl extends ComicSource {
             let title = titleEl ? titleEl.text.replace(/\(\d+\s*P\)/g, "").trim() : id
 
             let images = this.parseImages(doc)
-            let cover = images.length > 0 ? images[0] : ""
+            // 封面优先用列表卡片那一张（与外面列表/封面图完全一致）；
+            // 缓存未命中时才退回图集首图，不能反过来。
+            let cover = this.coverCache[id] || (images.length > 0 ? images[0] : "")
 
             // 标签
             let tags = []
