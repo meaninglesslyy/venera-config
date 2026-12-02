@@ -15,8 +15,8 @@ body:
     id: source-module
     attributes:
       label: 涉及源文件 / 模块
-      description: 请填写你认为相关的源文件、功能模块或页面名称
-      placeholder: 例如：src/pages/Home.tsx、下载模块、设置页
+      description: 请填写有BUG的源文件名称
+      placeholder: 例如：xiutaku.js
     validations:
       required: true
 
@@ -26,11 +26,12 @@ body:
       label: 触发情况
       description: 请选择最接近的触发场景
       options:
-        - 启动 APP 时触发
-        - 打开某个页面时触发
-        - 点击 / 操作某个功能时触发
-        - 切换设置或配置时触发
-        - 后台运行时触发
+        - 探索页内异常
+        - 详情页内容异常
+        - 阅读时异常
+        - 下载功能异常
+        - 搜索功能异常
+        - 分类页tag异常
         - 其他情况
     validations:
       required: true
@@ -54,9 +55,9 @@ body:
       label: 触发场景 / 操作步骤
       description: 请按顺序填写 BUG 触发步骤
       placeholder: |
-        1. 打开 APP
-        2. 进入某个页面
-        3. 点击某个按钮
+        1. 进入某个网站源
+        2. 进入哪个功能区(探索页/详情页/阅读/分类页tag)
+        3. 进行什么操作
         4. 观察到错误
     validations:
       required: true
@@ -65,21 +66,11 @@ body:
     id: log-status
     attributes:
       label: Log 日志情况
-      description: 如果 APP 内提示有报错日志，请下载并上传到本 Issue
+      description: 如果 APP 内提示有报错日志，请下载并上传到本 Issues
       options:
-        - label: APP 内提示有报错日志，我会下载并上传
+        - label: APP 内提示有报错日志，我会下载并上传到本Issues
         - label: 没有找到日志 / 没有报错日志提示
         - label: 已上传日志或日志链接
-
-  - type: textarea
-    id: log-content
-    attributes:
-      label: Log 内容 / 日志链接
-      description: 可粘贴日志内容、日志链接，或提示已上传附件
-      placeholder: 请粘贴日志内容或日志下载链接；也可以直接拖拽日志文件到本 Issue
-      render: shell
-    validations:
-      required: false
 
   - type: dropdown
     id: device
