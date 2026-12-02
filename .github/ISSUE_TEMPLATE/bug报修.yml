@@ -2,6 +2,7 @@ name: Bug报修
 description: 填写表单帮助作者定位 BUG
 title: "[BUG报修] "
 labels: ["bug"]
+type: bug
 assignees: []
 
 body:
