@@ -121,6 +121,6 @@ https://cdn.jsdelivr.net/gh/venera-app/venera-configs@main/index.json
 
 ## 投稿&反馈&更新
 
-- [未收录新网站图源制作投稿](https://github.com/meaninglesslyy/venera-config/issues/10)
-- 站点改版常导致接口失效、无法观看，请及时在 [Issues](https://github.com/meaninglesslyy/venera-config/issues) 区反馈。
+- [未收录新网站图源制作投稿](https://github.com/meaninglesslyy/venera-config/issues/new?template=%E6%9C%AA%E6%94%B6%E5%BD%95%E7%BD%91%E7%AB%99%E6%8A%95%E7%A8%BF.yml)
+- 站点改版常导致接口失效、无法观看，请及时在 [Issues](https://github.com/meaninglesslyy/venera-config/issues/new?template=bug%E6%8A%A5%E4%BF%AE.yml) 区反馈。
 - 更新日志与各源功能说明：[ALL-introduce.md](https://github.com/meaninglesslyy/venera-config/blob/main/ALL-introduce.md)
