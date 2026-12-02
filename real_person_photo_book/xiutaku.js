@@ -3,14 +3,14 @@
 class Xiutaku extends ComicSource {
     name = "Xiutaku"
     key = "xiutaku"
-    version = "1.1.0"
+    version = "1.2.0"
     minAppVersion = "1.6.0"
     url = "https://cdn.jsdelivr.net/gh/meaninglesslyy/venera-config@main/real_person_photo_book/xiutaku.js"
 
     base = "https://xiutaku.com"
 
-    // 站点图标。详情页没有 og:image / twitter:image，封面全靠正文首图，
-    // 拿不到时必须落到这里 —— 封面返回空串会让详情页崩在
+    // 站点图标。详情页没有 og:image / twitter:image，详情封面只能靠列表页记录的原生封面
+    // 或正文首图，全都拿不到时必须落到这里 —— 封面返回空串会让详情页崩在
     // "relative URL without a base"。favicon.ico 在本站是 404，这个 png 才是活的。
     SITE_ICON = "https://xiutaku.com/templates/xiuren/kiwi-icon.png"
 
@@ -38,8 +38,89 @@ class Xiutaku extends ComicSource {
     // 「随机抽取」当次选中的模特，翻页时沿用（不记住的话翻一页换一个人，没法看）
     randomPick = null
 
+    COVER_KEY = "xiutaku_covers_v1"
+    COVER_LIMIT = 800
+    coverStore = {}
+    coverOrder = []
+    coverMiss = {}
+    coverDirty = false
+    coversLoaded = false
+    coverLoadTries = 0
+
     init() {
         this.base = String(this.base || "").replace(/\/+$/, "")
+        this.restoreCovers()
+    }
+
+    /** 读回持久化的 id → 原生封面映射（loadData 在数据尚未装载时返回空，故允许重试几次） */
+    restoreCovers() {
+        if (this.coversLoaded) return
+        let raw = null
+        try {
+            raw = this.loadData(this.COVER_KEY)
+        } catch (e) {
+            raw = null
+        }
+        if (raw == null) {
+            this.coverLoadTries++
+            if (this.coverLoadTries < 3) return
+            this.coversLoaded = true
+            return
+        }
+        this.coversLoaded = true
+        if (!Array.isArray(raw)) return
+        for (let i = 0; i < raw.length; i++) {
+            let it = raw[i]
+            if (!it || typeof it !== "object") continue
+            let id = String(it.id == null ? "" : it.id).trim()
+            let cover = String(it.cover == null ? "" : it.cover).trim()
+            if (!id || !/^https?:\/\//i.test(cover)) continue
+            if (this.coverStore[id]) continue
+            this.coverStore[id] = cover
+            this.coverOrder.push(id)
+        }
+        this.trimCovers()
+    }
+
+    trimCovers() {
+        while (this.coverOrder.length > this.COVER_LIMIT) {
+            let old = this.coverOrder.shift()
+            delete this.coverStore[old]
+        }
+    }
+
+    /** 记住某作品在列表页的原生封面 */
+    rememberCover(id, url) {
+        this.restoreCovers()
+        let cid = this.normId(id)
+        let u = this.abs(url)
+        if (!cid || !/^https?:\/\//i.test(u)) return
+        if (this.coverStore[cid] === u) return
+        if (!this.coverStore[cid]) this.coverOrder.push(cid)
+        this.coverStore[cid] = u
+        this.coverDirty = true
+        this.trimCovers()
+    }
+
+    /** 批量写回持久化数据（saveData 是「请求保存」，不必 await，也不要每张卡都调一次） */
+    flushCovers() {
+        if (!this.coverDirty) return
+        this.coverDirty = false
+        let list = []
+        for (let i = 0; i < this.coverOrder.length; i++) {
+            let id = this.coverOrder[i]
+            let cover = this.coverStore[id]
+            if (id && cover) list.push({ id: id, cover: cover })
+        }
+        try {
+            this.saveData(this.COVER_KEY, list)
+        } catch (e) { }
+    }
+
+    knownCover(id) {
+        this.restoreCovers()
+        let c = this.coverStore[this.normId(id)]
+        return c && /^https?:\/\//i.test(c) ? c : ""
     }
 
     // ==================== 基础工具 ====================
@@ -173,9 +254,12 @@ class Xiutaku extends ComicSource {
         return Math.max(1, Math.floor(max / this.perPage) + 1)
     }
 
-    /** 解析列表页的漫画卡片（首页 / hot / brand / girl / 搜索 结构完全一致） */
-    parseList(html) {
-        let comics = []
+    /**
+     * 解析列表页的卡片（首页 / hot / brand / girl / 搜索 结构完全一致），
+     * 返回纯对象，供 parseList 组装 Comic、也供封面回查复用。
+     */
+    parseCards(html) {
+        let out = []
         let d = new HtmlDocument(html)
         try {
             let rows = d.querySelectorAll(".items-row")
@@ -183,12 +267,30 @@ class Xiutaku extends ComicSource {
                 let row = rows[i]
                 let a = row.querySelector(".item-content h2 a") || row.querySelector("a.item-link")
                 if (!a) continue
-                let id = this.idFromHref(a.attributes["href"] || row.attributes["data-id"])
+                // attributes 是一次桥调用，先取一次再读，别每个键都跨一次
+                let aAttrs = a.attributes || {}
+                let rowAttrs = row.attributes || {}
+                let id = this.idFromHref(aAttrs["href"] || rowAttrs["data-id"])
                 if (!id) continue
 
                 let title = (a.text || "").replace(/\s+/g, " ").trim()
-                let img = row.querySelector(".item-thumb img")
-                if (!title && img) title = (img.attributes["alt"] || "").trim()
+                let img = row.querySelector(".item-thumb img") || row.querySelector("img")
+
+                // 懒加载站点的 src 可能是占位图（data: 或 1px gif），
+                // 所以按 src → data-src → data-original → data-echo 的顺序取第一个 http 地址
+                let cover = ""
+                if (img) {
+                    let imgAttrs = img.attributes || {}
+                    let keys = ["src", "data-src", "data-original", "data-echo"]
+                    for (let k = 0; k < keys.length; k++) {
+                        let cand = this.abs(imgAttrs[keys[k]])
+                        if (/^https?:\/\//i.test(cand)) {
+                            cover = cand
+                            break
+                        }
+                    }
+                    if (!title) title = (imgAttrs["alt"] || "").trim()
+                }
 
                 // Comic.tags 必须是扁平字符串数组（List<String>.from），给对象会整页白屏；
                 // 只有 ComicDetails.tags 才是 Map<String, List<String>>。
@@ -199,17 +301,30 @@ class Xiutaku extends ComicSource {
                     if (t && names.indexOf(t) < 0) names.push(t)
                 }
 
-                comics.push(new Comic({
-                    id: id,
-                    title: title || id,
-                    subTitle: names.join(", "),
-                    cover: this.abs(img && img.attributes["src"]) || this.SITE_ICON,
-                    tags: names,
-                }))
+                out.push({ id: id, title: title || id, names: names, cover: cover })
             }
         } finally {
             d.dispose()
         }
+        return out
+    }
+
+    /** 解析列表页的漫画卡片，同时登记每张卡的原生封面 */
+    parseList(html) {
+        let cards = this.parseCards(html)
+        let comics = []
+        for (let i = 0; i < cards.length; i++) {
+            let c = cards[i]
+            if (c.cover) this.rememberCover(c.id, c.cover)
+            comics.push(new Comic({
+                id: c.id,
+                title: c.title,
+                subTitle: c.names.join(", "),
+                cover: c.cover || this.SITE_ICON,
+                tags: c.names,
+            }))
+        }
+        this.flushCovers()
         return comics
     }
 
@@ -255,6 +370,77 @@ class Xiutaku extends ComicSource {
             d.dispose()
         }
         return out
+    }
+
+    /** 详情页自带的原生封面线索（og:image / twitter:image / image_src）。本站目前没有，匹配不到返回空串 */
+    metaCover(html) {
+        let re = /<meta[^>]+(?:property|name)=["'](?:og:image|twitter:image)["'][^>]*>/gi
+        let m
+        while ((m = re.exec(html)) !== null) {
+            let mc = m[0].match(/content=["']([^"']+)["']/i)
+            if (!mc) continue
+            let u = this.abs(mc[1].replace(/&amp;/g, "&"))
+            if (/^https?:\/\//i.test(u)) return u
+        }
+        let ml = html.match(/<link[^>]+rel=["']image_src["'][^>]*>/i)
+        if (ml) {
+            let mh = ml[0].match(/href=["']([^"']+)["']/i)
+            if (mh) {
+                let u2 = this.abs(mh[1].replace(/&amp;/g, "&"))
+                if (/^https?:\/\//i.test(u2)) return u2
+            }
+        }
+        return ""
+    }
+
+    /**
+     * 用搜索页找回该作品在列表里的那张原生封面。
+     * 只在「本机还没记过这张卡」时触发一次，找到后写入持久化数据，之后不再请求。
+     */
+    async findNativeCover(id, title) {
+        let cid = this.normId(id)
+        let known = this.knownCover(cid)
+        if (known) return known
+        if (this.coverMiss[cid]) return ""
+
+        let t = String(title || "").replace(/\s+/g, " ").trim()
+        let queries = []
+        if (t) {
+            queries.push(t)
+            // 标题里常带 `[85P]`、`#秀人网` 之类噪声，剥掉再试一次
+            let short = t.replace(/\[[^\]]*\]/g, " ").replace(/[#＃]/g, " ").replace(/\s+/g, " ").trim()
+            if (short && short !== t) queries.push(short)
+            if (short.length > 14) queries.push(short.slice(0, 14))
+            if (t.length > 14) queries.push(t.slice(0, 14))
+        }
+        // 最多试 3 条查询，别让一次详情加载打太多请求
+        if (queries.length > 3) queries = queries.slice(0, 3)
+
+        // 搜索「正常返回但没找到该 id」→ 真 miss，可记；搜索「请求异常」（网络抖动/限流）
+        // → 不是 miss，绝不能记，否则一次瞬时失败就把该作品永久降级成正文首图。
+        let hadError = false
+        for (let i = 0; i < queries.length; i++) {
+            let cards
+            try {
+                let html = await this.fetchPage(this.listUrl("/?search=" + encodeURIComponent(queries[i]), 1))
+                cards = this.parseCards(html)
+            } catch (e) {
+                hadError = true
+                continue
+            }
+            for (let j = 0; j < cards.length; j++) {
+                if (String(cards[j].id) !== cid) continue
+                let cover = this.abs(cards[j].cover)
+                if (/^https?:\/\//i.test(cover)) {
+                    this.rememberCover(cid, cover)
+                    delete this.coverMiss[cid]
+                    this.flushCovers()
+                    return cover
+                }
+            }
+        }
+        if (!hadError) this.coverMiss[cid] = true
+        return ""
     }
 
     /** 详情页标题：`<h1>` 在 `.article-header` 里，翻页时尾巴会多出 ` - 第 N 页` */
@@ -334,6 +520,7 @@ class Xiutaku extends ComicSource {
     parseDetail(html, id) {
         let title = this.parseTitle(html) || String(id)
         let cover = ""
+        let coverNative = false
         let orgs = []
         let models = []
         let uploadTime = ""
@@ -375,9 +562,21 @@ class Xiutaku extends ComicSource {
             d.dispose()
         }
 
-        // 封面：站点没有 og:image，只能拿正文首图，再兜底站点图标
-        let first = this.articleImages(html, 1)
-        if (first.length) cover = first[0]
+        // 封面：优先「列表页记下来的站点原生封面」，其次页面 meta，最后才是正文首图。
+        // ⚠️ 这里必须和列表卡片同源同址：新版应用会把本值当作权威封面写进缓存、
+        // 收藏和历史，一旦换成首图，列表封面就会被首图覆盖并反复闪烁。
+        let nativeCover = this.knownCover(id)
+        if (!nativeCover) {
+            nativeCover = this.metaCover(html)
+            if (nativeCover) this.rememberCover(id, nativeCover)
+        }
+        if (nativeCover) {
+            cover = nativeCover
+            coverNative = true
+        } else {
+            let first = this.articleImages(html, 1)
+            if (first.length) cover = first[0]
+        }
         if (!cover) cover = this.SITE_ICON
 
         let count = this.parsePhotoCount(html)
@@ -412,6 +611,7 @@ class Xiutaku extends ComicSource {
         return {
             title: title,
             cover: cover,
+            coverNative: coverNative,
             tags: tags,
             orgNames: orgs,
             modelNames: models,
@@ -570,6 +770,12 @@ class Xiutaku extends ComicSource {
         try {
             let html = await this.fetchPage(this.detailUrl(id, 1))
             let info = this.parseDetail(html, id)
+            if (!info.coverNative) {
+                try {
+                    let native = await this.findNativeCover(id, info.title)
+                    if (native) info.cover = native
+                } catch (e) { }
+            }
             return {
                 comics: [new Comic({
                     id: this.normId(id),
@@ -592,6 +798,19 @@ class Xiutaku extends ComicSource {
             let cid = this.normId(id)
             let html = await this.fetchPage(this.detailUrl(cid, 1))
             let info = this.parseDetail(html, cid)
+
+            // 本机没记过这张卡的原生封面时，用搜索页补一次，
+            // 免得 loadInfo 返回首图把列表封面顶掉（新版应用会把这个封面当作权威值）。
+            if (!info.coverNative) {
+                try {
+                    let native = await this.findNativeCover(cid, info.title)
+                    if (native) {
+                        info.cover = native
+                        info.coverNative = true
+                    }
+                } catch (e) { }
+            }
+
             let chapterName = info.count > 0 ? info.count + " 张图片" : "全部图片"
             return new ComicDetails({
                 title: info.title,
