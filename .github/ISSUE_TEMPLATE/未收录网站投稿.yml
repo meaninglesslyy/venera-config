@@ -1,0 +1,41 @@
+name: 未收录网站投稿
+description: 未收录网站投稿
+title: "[未收录网站投稿] "
+labels: ["Submit"]
+assignees: []
+
+body:
+  - type: markdown
+    attributes:
+      value: |
+        1.源文件从投稿到审核、编写、测试、修复、发布，需要时间逐个进行，受限于个人时间安排，无法在投稿后立即着手开发，开发完成会通过回复提醒，请注意查收回复
+        2.投稿Issues将会在对应源文件开发完成/拒稿后回复并关闭，请注意查回复
+        3.关于秀人网相关的投稿：xiutaku 就是秀人网及其旗下机构专站，与其他类似网站重合度过高，没必要浪费token重新开发。但是仍可以投稿，审核通过后留作备用
+        4.真人图包区块内容重复度逐渐提升，几乎所有站都能看到同一套照片，没必要浪费token重新开发。以后仍可以投稿相关网站，但是会综合考量，加强审核，选取部分高质量网站进行开发，其余留作备用
+
+  - type: input
+    id: source-module
+    attributes:
+      label: 投稿网站
+      description: 一个Issue仅限一个网站
+      placeholder: 例如：糖心/twitter
+    validations:
+      required: true
+
+  - type: input
+    id: source-module
+    attributes:
+      label: 投稿网址
+      description: 网址，一个Issue仅限一个网址
+      placeholder: 例如：www.xxx.com
+    validations:
+      required: true
+      
+  - type: textarea
+    id: attachments
+    attributes:
+      label: 其他补充描述
+      description: 
+      placeholder: 随便写点什么，不写也行
+    validations:
+      required: false
