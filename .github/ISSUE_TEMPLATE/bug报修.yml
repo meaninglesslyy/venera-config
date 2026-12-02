@@ -1,0 +1,126 @@
+name: Bug报修
+description: 填写表单帮助作者定位 BUG
+title: "[BUG报修] "
+labels: ["bug"]
+assignees: []
+
+body:
+  - type: markdown
+    attributes:
+      value: |
+        感谢反馈！请尽量完整填写以下表单，便于快速定位问题。
+        如果 APP 内提示有报错日志，请下载后直接拖拽上传到本 Issue 中。
+
+  - type: input
+    id: source-module
+    attributes:
+      label: 涉及源文件 / 模块
+      description: 请填写你认为相关的源文件、功能模块或页面名称
+      placeholder: 例如：src/pages/Home.tsx、下载模块、设置页
+    validations:
+      required: true
+
+  - type: dropdown
+    id: trigger-situation
+    attributes:
+      label: 触发情况
+      description: 请选择最接近的触发场景
+      options:
+        - 启动 APP 时触发
+        - 打开某个页面时触发
+        - 点击 / 操作某个功能时触发
+        - 切换设置或配置时触发
+        - 后台运行时触发
+        - 其他情况
+    validations:
+      required: true
+
+  - type: dropdown
+    id: trigger-frequency
+    attributes:
+      label: 触发频率
+      description: 请选择问题出现的频率
+      options:
+        - 必现
+        - 经常出现
+        - 偶尔出现
+        - 仅出现过一次
+    validations:
+      required: true
+
+  - type: textarea
+    id: trigger-steps
+    attributes:
+      label: 触发场景 / 操作步骤
+      description: 请按顺序填写 BUG 触发步骤
+      placeholder: |
+        1. 打开 APP
+        2. 进入某个页面
+        3. 点击某个按钮
+        4. 观察到错误
+    validations:
+      required: true
+
+  - type: checkboxes
+    id: log-status
+    attributes:
+      label: Log 日志情况
+      description: 如果 APP 内提示有报错日志，请下载并上传到本 Issue
+      options:
+        - label: APP 内提示有报错日志，我会下载并上传
+        - label: 没有找到日志 / 没有报错日志提示
+        - label: 已上传日志或日志链接
+
+  - type: textarea
+    id: log-content
+    attributes:
+      label: Log 内容 / 日志链接
+      description: 可粘贴日志内容、日志链接，或提示已上传附件
+      placeholder: 请粘贴日志内容或日志下载链接；也可以直接拖拽日志文件到本 Issue
+      render: shell
+    validations:
+      required: false
+
+  - type: dropdown
+    id: device
+    attributes:
+      label: 设备
+      description: 请选择出现问题的设备类型
+      options:
+        - 电脑
+        - 手机
+        - 平板
+        - 其他设备
+    validations:
+      required: true
+
+  - type: dropdown
+    id: app-version
+    attributes:
+      label: APP 版本
+      description: 请选择你使用的 APP 版本
+      options:
+        - venera
+        - venera prime
+        - venera next
+        - 其他
+    validations:
+      required: true
+
+  - type: input
+    id: version-number
+    attributes:
+      label: Version
+      description: 请填写具体版本号
+      placeholder: 例如：v1.2.3
+    validations:
+      required: true
+
+  - type: textarea
+    id: attachments
+    attributes:
+      label: 附件上传
+      description: 请上传截图、录屏或日志文件；可直接拖拽文件到本输入框
+      placeholder: 可在此说明已上传的附件，或直接拖拽截图 / 日志文件
+    validations:
+      required: false
