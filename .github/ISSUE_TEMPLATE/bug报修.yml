@@ -70,7 +70,6 @@ body:
       options:
         - label: APP 内提示有报错日志，我会下载并上传到本Issues
         - label: 没有找到日志 / 没有报错日志提示
-        - label: 已上传日志或日志链接
 
   - type: dropdown
     id: device
