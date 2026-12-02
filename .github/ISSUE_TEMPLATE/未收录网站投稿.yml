@@ -14,7 +14,7 @@ body:
         4.真人图包区块内容重复度逐渐提升，几乎所有站都能看到同一套照片，没必要浪费token重新开发。以后仍可以投稿相关网站，但是会综合考量，加强审核，选取部分高质量网站进行开发，其余留作备用
 
   - type: input
-    id: source-module
+    id: website-name
     attributes:
       label: 投稿网站
       description: 一个Issue仅限一个网站
@@ -23,7 +23,7 @@ body:
       required: true
 
   - type: input
-    id: source-module
+    id: website-link
     attributes:
       label: 投稿网址
       description: 网址，一个Issue仅限一个网址
@@ -32,7 +32,7 @@ body:
       required: true
       
   - type: textarea
-    id: attachments
+    id: else
     attributes:
       label: 其他补充描述
       description: 
