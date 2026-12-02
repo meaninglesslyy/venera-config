@@ -18,9 +18,9 @@ BUG触发操作步骤:
 如果APP内提示有报错日志，请下载并上传至本Issues
 
 **设备及APP版本**
- - 设备: [e.g. 电脑/手机/其他设备]
- - APP版本 [e.g.venera/venera prime/venera next等 ]
- - Version [e.g. 1.8.6]
+ - 设备: [电脑/手机/其他设备]
+ - APP版本 [venera/venera prime/venera next等 ]
+ - Version [   ]
 
 **附件上传**
 上传截图/日志
