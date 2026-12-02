@@ -1,7 +1,8 @@
 name: 未收录网站投稿
 description: 未收录网站投稿
 title: "[未收录网站投稿] "
-labels: ["Submit"]
+labels: ["enhancement"]
+type: ["feature"]
 assignees: []
 
 body:
