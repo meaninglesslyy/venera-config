@@ -113,4 +113,4 @@ body:
       description: 请上传截图、录屏或日志文件；可直接拖拽文件到本输入框
       placeholder: 可在此说明已上传的附件，或直接拖拽截图 / 日志文件
     validations:
-      required: false
+      required: true
