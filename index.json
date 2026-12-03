@@ -160,6 +160,13 @@
         "version": "1.0.0",
         "description": "本站无需科学上网，裸连即可"
     },
+       {
+        "name": "CosplayRule34",
+        "fileName": "real_person_photo_book/cosplayrule34.js",
+        "key": "cosplayrule34",
+        "version": "1.0.0",
+        "description": "本站无需科学上网，裸连即可;CF验证后要点击左上角网址logo返回，否则会卡验证"
+    },
     {
         "name": "普通漫画⬇⬇⬇",
         "fileName": "announcement",
