@@ -1,8 +1,9 @@
 # Venera 多平台漫画源合集
 
-> 持续更新 · 欢迎投稿 · 共 **25** 个源，覆盖真人图包 / 生肉 / 汉化 / 正经漫画
+> 持续更新 · 欢迎投稿 
+   共 **26** 个源，覆盖真人图包 / 生肉 / 汉化 / 正经漫画/原仓库修复&增强
 
-[Mihon](https://github.com/mihonapp/mihon) 拥有海量漫画站资源，但无法在 iOS 设备上使用，且 [venera-configs](https://github.com/venera-app/venera-configs) 未收录其中大部分站点。本项目应运而生——借助可运行于 iOS 的 **venera** 与漫画源 `.js` 文件，实现平替效果。
+[Mihon](https://github.com/mihonapp/mihon) 拥有海量漫画站资源，但无法在 iOS 设备上使用，且其中大部分站点未被 [venera-configs](https://github.com/venera-app/venera-configs) 收录。本项目应运而生——借助可运行于 iOS 的 **venera** 与漫画源 `.js` 文件，实现平替效果。
 
 源文件编写的前期准备由本人完成，部分站点解密思路参考了 GitHub 开源项目与 issues 区大佬的研究，代码部分由 deepseek-v4-flash / deepseek-v4-pro / deepseek-v4.1-flash 编写，技术文档来源于原版 [venera-configs](https://github.com/venera-app/venera-configs)。可能仍有瑕疵，敬请包容。
 
@@ -109,6 +110,12 @@ https://cdn.jsdelivr.net/gh/venera-app/venera-configs@main/index.json
 | 51漫画 | [51manga.js](https://github.com/meaninglesslyy/venera-config/blob/main/normal_comic/51manga.js) |
 | 如漫画 | [rumanhua.js](https://github.com/meaninglesslyy/venera-config/blob/main/normal_comic/rumanhua.js) |
 | 嗶哩漫畫 | [bilimanga.js](https://github.com/meaninglesslyy/venera-config/blob/main/normal_comic/bilimanga.js) |
+
+### 原仓库修复&增强（1）
+
+| 源    | 文件                                                                                                            | 修复&增强                                      | 分类      |
+| ---- | ------------------------------------------------------------------------------------------------------------- | ------------------------------------------ | ------- |
+| 绅士漫画 | [wnacg-fixed.js](https://cdn.jsdelivr.net/gh/meaninglesslyy/venera-config@main/fixed&enhanced/wnacg-fixed.js) | 1.修复原版章节号12章以后不显示的bug<br>2.删除不存在的“韩漫”相关tag | 生肉/汉化漫画 |
 
 ---
 

@@ -209,4 +209,18 @@
         "version": "1.2.0",
         "description": ""
     }
+      {
+        "name": "原仓库修复&增强⬇⬇⬇",
+        "fileName": "announcement",
+        "key": "announcement",
+        "version": "",
+        "description": ""
+    },
+       {
+        "name": "紳士漫畫",
+        "fileName": "fixed&enhanced/wnacg-fixed.js",
+        "key": "wnacg",
+        "version": "1.0.7",
+        "description": "修复原版章节号12章以后不显示的bug；删除不存在的“韩漫”相关tag"
+    },
 ]
