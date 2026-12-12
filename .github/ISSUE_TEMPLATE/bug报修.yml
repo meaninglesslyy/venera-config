@@ -112,7 +112,6 @@ body:
     attributes:
       label: 附件上传
       description: 请上传截图、录屏或日志文件；可直接拖拽文件到本输入框
-      placeholder: 可在此说明已上传的附件，或直接拖拽截图 / 日志文件。
-                   日志导出操作：主页-右上角齿轮图标-Debug-打开日志-找到对应时间复制并粘贴到此处
+      placeholder: 日志导出操作：主页-右上角齿轮图标-Debug-打开日志-找到对应时间复制并粘贴到此处
     validations:
       required: true
