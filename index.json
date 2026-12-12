@@ -1,12 +1,12 @@
 [
-        {
+    {
         "name": "公告帖，请勿下载",
         "fileName": "announcement",
         "key": "announcement",
         "version": "9.9.9",
         "description": "投稿新网址、发现bug请务必在本仓库Issues提出"
     },
-        {
+    {
         "name": "汉画漫画⬇⬇⬇",
         "fileName": "announcement",
         "key": "announcement",
@@ -20,7 +20,7 @@
         "version": "1.1.1",
         "description": "当前网址失效时请在设置页手动切换或输入最新网址"
     },
-        {
+    {
         "name": "生肉漫画(未翻译)⬇⬇⬇",
         "fileName": "announcement",
         "key": "announcement",
@@ -179,13 +179,6 @@
         "fileName": "announcement",
         "key": "announcement",
         "version": "",
-        "description": ""
-    },
-    {
-        "name": "51漫画",
-        "fileName": "normal_comic/51manga.js",
-        "key": "manga51",
-        "version": "1.1.0",
         "description": ""
     },
     {
