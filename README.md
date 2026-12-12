@@ -1,7 +1,7 @@
 # Venera 多平台漫画源合集
 
 > 持续更新 · 欢迎投稿 
-   共 **26** 个源，覆盖真人图包 / 生肉 / 汉化 / 正经漫画/原仓库修复&增强
+   共 **26** 个源，覆盖真人图包 / 生肉 / 汉化 / 正经漫画 / 原仓库修复&增强
 
 [Mihon](https://github.com/mihonapp/mihon) 拥有海量漫画站资源，但无法在 iOS 设备上使用，且其中大部分站点未被 [venera-configs](https://github.com/venera-app/venera-configs) 收录。本项目应运而生——借助可运行于 iOS 的 **venera** 与漫画源 `.js` 文件，实现平替效果。
 
