@@ -1,11 +1,12 @@
 class FoamGirl extends ComicSource {
     name = "FoamGirl"
     key = "foamgirl"
-    version = "1.2.2"
+    version = "1.2.3"
     minAppVersion = "1.6.0"
     url = "https://cdn.jsdelivr.net/gh/meaninglesslyy/venera-config@main/real_person_photo_book/foamgirl.js"
 
     base = "https://foamgirl.net"
+
     headers() {
         return {
             "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/126.0.0.0 Safari/537.36",
@@ -53,8 +54,14 @@ class FoamGirl extends ComicSource {
         // 去掉 !320x440 之类的缩略图后缀，拿原图
         cover = cover.replace(/!.*$/, "")
 
-        // 记下列表封面，详情页要用同一张
-        if (cover) this.coverCache[id] = cover
+        // 记下列表封面，详情页要用同一张。
+        // coverCache 在部分引擎里可能尚未初始化（类字段时序 / 静态分析阶段），
+        // 访问前必须兜底建一次，否则 this.coverCache[id] = ... 会抛
+        // TypeError: cannot set property 'xxx' of undefined
+        if (cover) {
+            if (!this.coverCache) this.coverCache = {}
+            this.coverCache[id] = cover
+        }
 
         return new Comic({
             id: id,
@@ -319,7 +326,7 @@ class FoamGirl extends ComicSource {
             let images = this.parseImages(doc)
             // 封面优先用列表卡片那一张（与外面列表/封面图完全一致）；
             // 缓存未命中时才退回图集首图，不能反过来。
-            let cover = this.coverCache[id] || (images.length > 0 ? images[0] : "")
+            let cover = (this.coverCache && this.coverCache[id]) || (images.length > 0 ? images[0] : "")
 
             // 标签
             let tags = []
