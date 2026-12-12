@@ -67,11 +67,11 @@ body:
     id: log-status
     attributes:
       label: Log 日志情况
-      description: 如果 APP 内提示有报错日志，请下载并上传到本 Issues
+      description: 如果 APP 内提示有报错日志，请下载并上传到本 Issues;如果没有直接提示下载日志，请根据附件上传的教程导出日志并上传
       options:
         - label: APP 内提示有报错日志，我会下载并上传到本Issues
         - label: 没有找到日志 / 没有报错日志提示
-
+        - label: 没有直接提示下载日志，但是已经找到了，可以复制粘贴上传
   - type: dropdown
     id: device
     attributes:
