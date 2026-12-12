@@ -198,9 +198,9 @@
     {
         "name": "如漫画",
         "fileName": "normal_comic/rumanhua.js",
-        "key": "rumanhua",
-        "version": "1.0.0",
-        "description": ""
+        "key": "rumanhua2",
+        "version": "2.0.0",
+        "description": "跟进网站结构、网址更新；破解新版漫画内容加密"
     },
     {
         "name": "zero搬运网",
