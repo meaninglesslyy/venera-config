@@ -31,7 +31,7 @@
         "name": "MangaForFree",
         "fileName": "raw_comic/mangaforfree.js",
         "key": "mangaforfree",
-        "version": "0.7.4",
+        "version": "1.0.0",
         "description": ""
     },
     {
@@ -39,7 +39,7 @@
         "fileName": "raw_comic/manga18fx.js",
         "key": "manga18fx",
         "version": "1.0.2",
-        "description": ""
+        "description": "本站点对网络IP纯净度要求较高，建议使用质量较好的节点或免费部署CFnew家宽节点"
     },
         {
         "name": "真人图包⬇⬇⬇",
