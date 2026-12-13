@@ -234,7 +234,7 @@ class GalleryEpic extends ComicSource {
 
     key = "galleryepic"
 
-    version = "1.1.0"
+    version = "1.1.1"
 
     minAppVersion = "1.6.0"
 
@@ -414,6 +414,11 @@ class GalleryEpic extends ComicSource {
             if (!p) return { comics: [], maxPage: 1 }
             if (p === "random-theme") return this.loadRandomTheme(page)
             if (p === "random-coser") return this.loadRandomCoser(page)
+            if (p.indexOf("/zh/") === 0) {
+                let sp = p.split("/").filter(Boolean)
+                let section = sp[1]
+                if (/^(cosplays?|magic)$/.test(section)) return loadList(section, page)
+            }
             let parts = p.split("/")
             let kind = parts[0]
             let id = parts[1]
