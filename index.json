@@ -213,7 +213,7 @@
         "name": "紳士漫畫",
         "fileName": "fixed&enhanced/wnacg-fixed.js",
         "key": "wnacg",
-        "version": "1.0.7",
-        "description": "修复原版章节号12章以后不显示的bug；删除不存在的“韩漫”相关tag"
+        "version": "1.1.0",
+        "description": "恢复1.0.7版本中误删的“韩漫”相关tag；修改登陆方式为webview内登录，恢复登录功能；优化线路选择方式"
     }
 ]

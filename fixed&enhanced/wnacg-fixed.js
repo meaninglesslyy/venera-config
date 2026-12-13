@@ -7,7 +7,7 @@ class Wnacg extends ComicSource {
     // unique id of the source
     key = "wnacg"
 
-    version = "1.0.7"
+    version = "1.1.0"
 
     minAppVersion = "1.0.0"
 
@@ -15,6 +15,12 @@ class Wnacg extends ComicSource {
     url = "https://cdn.jsdelivr.net/gh/meaninglesslyy/venera-config@main/fixed&enhanced/wnacg-fixed.js"
 
     static domains = [];
+
+    // Primary release page (auto speed-probes its lines) and its backup mirror
+    static releasePages = ["https://wnacglink.com/", "https://wnacglink.net/"]
+
+    // Last-known good lines, used only when the release page is unreachable
+    static fallbackDomains = ["www.westnote.shop", "www.wnacgfan.shop", "www.wncomics.shop", "www.wngallery.shop"]
 
     get baseUrl() {
         let selection = this.loadSetting('domainSelection')
@@ -31,6 +37,7 @@ class Wnacg extends ComicSource {
         } else {
             // 选择获取的域名 (Domain 1-3)
             let index = selection - 1
+            if (!Wnacg.domains[index]) Wnacg.domains = Wnacg.fallbackDomains.slice()
             if (index >= Wnacg.domains.length) {
                 throw 'Selected domain is unavailable'
             }
@@ -44,28 +51,35 @@ class Wnacg extends ComicSource {
 
     // [Optional] account related
     account = {
+        // Password login intentionally NOT implemented. The site now requires a
+        // slider captcha before /users-check_login.html accepts a form POST, and a
+        // script POST cannot pass it. Keeping `login` out makes the app grey out
+        // the account/password fields instead of showing a button that always fails.
+        // Use loginWithWebview below: WebView passes the captcha manually, then the
+        // cookies are shared with Network requests.
+
         /**
-         * login, return any value to indicate success
-         * @param account {string}
-         * @param pwd {string}
-         * @returns {Promise<any>}
+         * Login inside the in-app WebView: the site's slider captcha runs in a
+         * real page, cookies land in the shared cookie jar, and we treat
+         * "back on the site, not on the login page" as success.
+         * @type {{url: string, checkStatus: function(string, string): boolean, onLoginSuccess: function(): void}}
          */
-        login: async (account, pwd) => {
-            let res = await Network.post(
-                `${this.baseUrl}/users-check_login.html`,
-                {
-                    'content-type': 'application/x-www-form-urlencoded'
-                },
-                `login_name=${encodeURIComponent(account)}&login_pass=${encodeURIComponent(pwd)}`
-            )
-            if (res.status !== 200) {
-                throw 'Login failed'
-            }
-            let json = JSON.parse(res.body)
-            if (json['html'].includes('登錄成功')) {
-                return 'ok'
-            }
-            throw 'Login failed'
+        loginWithWebview: {
+            url: "https://www.wncomics.shop/users-login.html",
+            checkStatus: (url, title) => {
+                // opened straight from the login page: the slider captcha can bounce
+                // the page around without the user being logged in yet, so the only
+                // reliable signal is leaving the login/register flow.
+                if (!url) return false
+                if (/users-(login|reg|check_login)/.test(url)) return false
+                if (/login|登錄|登录|注册|註冊|password|找回/i.test(title || "")) return false
+                // back on the site itself (home, category, comic, …) → login done
+                return /^https?:\/\//.test(url) && !/wnacglink\.(com|net)/.test(url)
+            },
+            onLoginSuccess: () => {
+                // Cookies from the WebView are already in the shared cookie jar.
+                // Nothing else to do; kept explicit for clarity.
+            },
         },
 
         /**
@@ -85,62 +99,106 @@ class Wnacg extends ComicSource {
 
     /**
      * 刷新域名列表
+     * The release page already probes every line and marks the fastest one
+     * ("立即進入最快線路：備用線路三（1032 ms）" + .site-row.best). We read that
+     * verdict straight from the page; the other lines stay as backups.
      * @param showConfirmDialog {boolean}
      */
     async refreshDomains(showConfirmDialog) {
-        let url = "https://wn01.link/"
+        let self = this
         let title = ""
         let message = ""
         let domains = []
+        let source = ""
+        let unverified = false
+        let pending = []
 
-        try {
-            let res = await fetch(url)
-            if (res.status == 200) {
-                let html = await res.text()
-                let document = new HtmlDocument(html)
-                // 提取所有链接
-                let links = document.querySelectorAll("a[href]")
-                let seenDomains = new Set()
-
-                for (let link of links) {
-                    let href = link.attributes["href"]
-                    if (!href) continue
-
-                    // 提取域名（支持 http:// 和 https://）
-                    let match = href.match(/^https?:\/\/([^\/]+)/)
-                    if (match) {
-                        let domain = match[1]
-                        // 只提取有效的域名，排除 wn01.link 自身和其他无关链接
-                        if (domain &&
-                            domain.includes(".") &&
-                            !domain.includes("wn01.link") &&
-                            !domain.includes("google.cn") &&
-                            !domain.includes("cdn-cgi") &&
-                            !seenDomains.has(domain)) {
-                            domains.push(domain)
-                            seenDomains.add(domain)
-                        }
-                    }
+        let config = null
+        for (let page of Wnacg.releasePages) {
+            try {
+                // noCache bypasses the request cache, otherwise the line list
+                // would stay frozen at whatever the release page looked like on day one
+                let res = await Network.get(page, {}, { noCache: 'true' })
+                if (!res || res.status !== 200) continue
+                let html = res.body
+                let parsed = Wnacg.parseReleaseSites(html)
+                if (parsed && parsed.length > 0) {
+                    config = parsed
+                    source = page
+                    break
                 }
-                document.dispose()
-
-                if (domains.length > 0) {
-                    title = "Update Success"
-                    message = "Fetched: \n\n"
-                }
+            } catch (e) {
+                // try next release page
             }
-        } catch (e) {
-            // 获取失败，使用自定义域名
+        }
+
+        if (config && config.length > 0) {
+            let seen = new Set()
+            let ranked = []   // host, in the release page's own ranking order
+            for (let site of config) {
+                let host = Wnacg.hostOf(site.url)
+                if (!host || seen.has(host)) continue
+                seen.add(host)
+                ranked.push(host)
+            }
+            domains = ranked
+            let fastest = config.find((e) => e.best)
+            title = "Update Success"
+            message = `Source: ${source}\n`
+            if (fastest) {
+                let ms = fastest.ms === null ? "?" : fastest.ms
+                // put the line the page ranked fastest first, keep the rest as backups
+                let bestHost = Wnacg.hostOf(fastest.url)
+                domains = [bestHost].concat(domains.filter((h) => h !== bestHost))
+                message = message + `Fastest: ${fastest.name || bestHost} (${ms} ms)\n`
+            } else {
+                // Raw fetch does not run the page's JS, so the verdict fields are
+                // still blank (the ranking is written by the page's own JS at runtime).
+                // Handled below by a single short local probe for the primary line.
+                unverified = true
+                message = message + "Fastest line not pre-rendered, probing locally\n"
+            }
         }
 
         if (domains.length == 0) {
+            // release page unreachable → keep last known lines, or fall back
             title = "Update Failed"
-            message = "Using Custom: \n\n"
-            domains = Wnacg.domains
+            message = "Using last known lines: \n\n"
+            domains = (Wnacg.domains.length > 0 ? Wnacg.domains : Wnacg.fallbackDomains).slice()
+        } else if (unverified) {
+            // refreshDomains runs once per init, before any user visit: only the
+            // fastest line is promoted, the rest keep the page's own order
+            let hardProbe = (host) => {
+                let t0 = Date.now()
+                return Network.get(`https://${host}/favicon.ico`, {}, { noCache: 'true' })
+                    .then((r) => r && r.status === 200 ? Date.now() - t0 : null)
+                    .catch(() => null)
+            }
+            let total = (await Promise.all(domains.map(hardProbe))).find((t) => t) || 0
+            if (total > 0 && total < 30000) {
+                // second round runs concurrently: serialising would let DNS/TLS
+                // warm-up skew the order (first host pays the setup cost)
+                let times = await Promise.all(domains.map(hardProbe))
+                pending = domains.map((h, i) => ({ host: h, ms: times[i] }))
+                let best = null
+                times.forEach((t, i) => { if (t !== null && (best === null || t < times[best])) best = i })
+                if (best !== null) {
+                    let pick = domains[best]
+                    domains = [pick].concat(domains.filter((h) => h !== pick))
+                }
+            } else {
+                // timeout or all dead → don't wait, keep page order
+                unverified = false
+            }
         }
 
         for (let i = 0; i < domains.length; i++) {
-            message = message + `URL ${i + 1}: ${domains[i]}\n`
+            let row = pending.find((e) => e.host === domains[i])
+            let tag = ""
+            if (i === 0 && unverified) tag = " (local probe)"
+            else if (i === 0) tag = " (release page)"
+            else if (row && row.ms === null) tag = " (unreachable)"
+            message = message + `URL ${i + 1}: ${domains[i]}${tag}\n`
         }
         message = message + `\n Total: ${domains.length} URLs\n\n Re-enter page to refresh`
 
@@ -155,13 +213,139 @@ class Wnacg extends ComicSource {
                     },
                     {
                         text: "Apply",
-                        callback: () => this.overwriteDomains(domains)
+                        callback: () => self.overwriteDomains(domains)
                     }
                 ]
             )
         } else {
-            this.overwriteDomains(domains)
+            self.overwriteDomains(domains)
         }
+    }
+
+    /**
+     * Extract the line list and the page's own speed ranking from the release page.
+     *
+     * The page probes every line itself and, when done, writes the verdict into:
+     *   - the fastest button: "立即進入最快線路：備用線路三（1032 ms）" + its href
+     *   - each row: <div class="site-row best" data-idx="2"> … <span class="pill …">可用 1032 ms</span>
+     * Those values are produced by PHP/JS at serve time, so reading them is the
+     * only way to know which line the page considers fastest.
+     *
+     * @param html {string}
+     * @returns {{name: (string|null), url: string, ms: (number|null), best: boolean}[] | null}
+     */
+    /**
+     * Pull the `sites` array out of `window.__INITIAL_CONFIG__`.
+     * JSON first; lenient object-literal regex if the page ever switches syntax.
+     * @param html {string}
+     * @returns {{name: (string|null), url: string, probePath: string}[] | null}
+     */
+    static parseReleaseConfig(html) {
+        let start = html.indexOf("__INITIAL_CONFIG__")
+        if (start < 0) return null
+        let open = html.indexOf("{", start)
+        if (open < 0) return null
+        let depth = 0, inStr = false, esc = false, end = -1
+        for (let i = open; i < html.length; i++) {
+            let c = html[i]
+            if (inStr) {
+                if (esc) { esc = false }
+                else if (c === '\\') { esc = true }
+                else if (c === '"') { inStr = false }
+                continue
+            }
+            if (c === '"') { inStr = true }
+            else if (c === '{') { depth++ }
+            else if (c === '}') { depth--; if (depth === 0) { end = i + 1; break } }
+        }
+        if (end < 0) return null
+        let raw = html.substring(open, end)
+        try {
+            let cfg = JSON.parse(raw)
+            return Array.isArray(cfg.sites) ? cfg.sites : null
+        } catch (e) {
+            // release page switched to JS object literals → parse loosely
+            let sites = []
+            let sitesStart = raw.indexOf("sites")
+            if (sitesStart < 0) return null
+            let arrStart = raw.indexOf("[", sitesStart)
+            let match
+            let re = /\{\s*name\s*:\s*['"]([^'"]*)['"]\s*,\s*url\s*:\s*['"]([^'"]*)['"]\s*(?:,\s*probePath\s*:\s*['"]([^'"]*)['"])?/g
+            while ((match = re.exec(raw.substring(arrStart))) !== null) {
+                sites.push({ name: match[1], url: match[2], probePath: match[3] || "/favicon.ico" })
+            }
+            return sites.length > 0 ? sites : null
+        }
+    }
+
+    static parseReleaseSites(html) {
+        let base = Wnacg.parseReleaseConfig(html)
+        if (!base) return null
+        let result = base.map((s) => ({ name: s.name || null, url: s.url, ms: null, best: false }))
+
+        let byHost = new Map()
+        result.forEach((s, i) => {
+            let h = Wnacg.hostOf(s.url)
+            if (h && !byHost.has(h)) byHost.set(h, i)
+        })
+
+        // The "fastest" button carries both the line name and its latency.
+        // Its href is rewritten by JS; if still "#", fall back to the name match.
+        let btn = html.match(/<a\b[^>]*id="fastestEnterBtn"[^>]*>/)
+        let label = html.match(/id="fastestEnterLabel"[^>]*>([^<]*)</)
+        let bestIdx = -1
+        if (btn) {
+            let href = (btn[0].match(/href="([^"]*)"/) || [])[1] || ""
+            let host = Wnacg.hostOf(href)
+            if (host && byHost.has(host)) bestIdx = byHost.get(host)
+        }
+        if (bestIdx < 0 && label) {
+            let text = label[1]
+            let ms = text.match(/[（(]\s*(\d+)\s*ms\s*[）)]/)
+            let hit = result.findIndex((s) => s.name && text.includes(s.name))
+            if (hit >= 0) {
+                bestIdx = hit
+                if (ms) result[hit].ms = Number(ms[1])
+            }
+        }
+        if (bestIdx >= 0) result[bestIdx].best = true
+
+        // Per-row latency pills, matched back by data-idx → the k-th site in config order.
+        // Each row is cut at the *next* row start (not at </div>) so adjacent rows
+        // can never bleed into each other.
+        let rowStarts = []
+        for (let m of html.matchAll(/data-idx="(\d+)"/g)) rowStarts.push({ idx: Number(m[1]), at: m.index })
+        for (let r = 0; r < rowStarts.length; r++) {
+            let idx = rowStarts[r].idx
+            if (!(idx >= 0 && idx < result.length)) continue
+            let start = rowStarts[r].at
+            let end = r + 1 < rowStarts.length ? rowStarts[r + 1].at : Math.min(start + 6000, html.length)
+            let rowHtml = html.substring(start, end)
+            let pill = rowHtml.match(/pill[^"]*"[^>]*>([^<]*)</)
+            if (pill && /無法連線/.test(pill[1])) {
+                result[idx].ms = null
+            } else {
+                let tm = rowHtml.match(/[（(]?\s*(\d+)\s*ms/)
+                if (tm) result[idx].ms = Number(tm[1])
+            }
+        }
+
+        // Sort by the page's ranking: best first, then the rest as backups.
+        return result.sort((a, b) => (a.best === b.best ? 0 : a.best ? -1 : 1))
+    }
+
+    /**
+     * Reduce a URL to its host, or null if it is not a usable http(s) URL.
+     * @param url {string}
+     * @returns {string | null}
+     */
+    static hostOf(url) {
+        // relative hrefs ("/" after trimSlash) mean "no host", not "match anything"
+        let match = String(url || "").match(/https?:\/\/([^\/\s]+)/)
+        if (!match) return null
+        let host = match[1].trim()
+        if (!host.includes(".") || host.includes("wnacglink") || host === "localhost") return null
+        return host
     }
 
     parseComic(c) {
@@ -347,6 +531,34 @@ class Wnacg extends ComicSource {
                     "/albums-index-cate-10.html",
                     "/albums-index-cate-14.html",
                     "/albums-index-cate-18.html",
+                ],
+
+                // [Optional] {string} cannot be used with `categoryParams`, set all category params to this value
+                groupParam: null,
+            },
+            {
+                // title of the part
+                name: "韓漫",
+
+                // fixed or random
+                // if random, need to provide `randomNumber` field, which indicates the number of comics to display at the same time
+                type: "fixed",
+
+                // number of comics to display at the same time
+                // randomNumber: 5,
+
+                categories: ["韓漫", "漢化", "生肉",],
+
+                // category or search
+                // if `category`, use categoryComics.load to load comics
+                // if `search`, use search.load to load comics
+                itemType: "category",
+
+                // [Optional] {string[]?} must have same length as categories, used to provide loading param for each category
+                categoryParams: [
+                    "/albums-index-cate-19.html",
+                    "/albums-index-cate-20.html",
+                    "/albums-index-cate-21.html",
                 ],
 
                 // [Optional] {string} cannot be used with `categoryParams`, set all category params to this value
