@@ -171,8 +171,8 @@
         "name": "GalleryEpic",
         "fileName": "real_person_photo_book/galleryepic.js",
         "key": "galleryepic",
-        "version": "1.0.0",
-        "description": "原站主题分区的tag内图包无封面，所以此处同样无法加载封面"
+        "version": "1.1.0",
+        "description": "magic分区强制要求登陆后观看；修复登录页闪退问题:闪退是因为原站登录页检测到异常浏览器环境，所以登陆方式更换为直接输入账号密码，账号密码请自行在浏览器注册"
     },
     {
         "name": "普通漫画⬇⬇⬇",
