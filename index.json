@@ -41,7 +41,14 @@
         "version": "1.0.2",
         "description": "本站点对网络IP纯净度要求较高，建议使用质量较好的节点或免费部署CFnew家宽节点"
     },
-        {
+    {
+        "name": "Asuratoons",
+        "fileName": "raw_comic/asuratoons.js",
+        "key": "asuratoons",
+        "version": "1.1.0",
+        "description": ""
+    },
+    {
         "name": "真人图包⬇⬇⬇",
         "fileName": "announcement",
         "key": "announcement",

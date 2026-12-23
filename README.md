@@ -1,7 +1,7 @@
 # Venera 多平台漫画源合集
 
 > 持续更新 · 欢迎投稿 
-   共 **25** 个源，覆盖真人图包 / 生肉 / 汉化 / 正经漫画 / 原仓库修复&增强
+   共 **26** 个源，覆盖真人图包 / 生肉 / 汉化 / 正经漫画 / 原仓库修复&增强
 
 [Mihon](https://github.com/mihonapp/mihon) 拥有海量漫画站资源，但无法在 iOS 设备上使用，且其中大部分站点未被 [venera-configs](https://github.com/venera-app/venera-configs) 收录。本项目应运而生——借助可运行于 iOS 的 **venera** 与漫画源 `.js` 文件，实现平替效果。
 
@@ -89,12 +89,13 @@ https://cdn.jsdelivr.net/gh/venera-app/venera-configs@main/index.json
 | CosplayRule34 | [cosplayrule34.js](https://github.com/meaninglesslyy/venera-config/blob/main/real_person_photo_book/cosplayrule34.js) |
 | Gallery-epic  | [galleryepic.js](https://github.com/meaninglesslyy/venera-config/blob/main/real_person_photo_book/galleryepic.js)     |
 
-### 生肉（2）
+### 生肉（3）
 
-| 源 | 文件 |
-| :--- | :--- |
+| 源            | 文件                                                                                                     |
+| :----------- | :----------------------------------------------------------------------------------------------------- |
 | mangaforfree | [mangaforfree.js](https://github.com/meaninglesslyy/venera-config/blob/main/raw_comic/mangaforfree.js) |
-| manga18fx | [manga18fx.js](https://github.com/meaninglesslyy/venera-config/blob/main/raw_comic/manga18fx.js) |
+| manga18fx    | [manga18fx.js](https://github.com/meaninglesslyy/venera-config/blob/main/raw_comic/manga18fx.js)       |
+| Asuratoons   | [asuratoons.js](https://github.com/meaninglesslyy/venera-config/blob/main/raw_comic/asuratoons.js)     |
 
 ### 汉化漫画（1）
 
