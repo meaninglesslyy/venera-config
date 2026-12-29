@@ -66,7 +66,7 @@ https://cdn.jsdelivr.net/gh/venera-app/venera-configs@main/index.json
 
 > 详细更新日志与功能介绍见 **[ALL-introduce.md](https://github.com/meaninglesslyy/venera-config/blob/main/ALL-introduce.md)**。
 
-综合型（1）
+### 综合型（1）
 
 | 源        | 文件                                                                                          |
 | :------- | :------------------------------------------------------------------------------------------ |
