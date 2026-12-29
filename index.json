@@ -7,6 +7,20 @@
         "description": "投稿新网址、发现bug请务必在本仓库Issues提出"
     },
     {
+        "name": "综合型⬇⬇⬇",
+        "fileName": "announcement",
+        "key": "announcement",
+        "version": "",
+        "description": ""
+    },
+    {
+		"name": "NeoSekai",
+		"fileName": "neosekai.js",
+		"key": "neosekai",
+		"version": "1.2.1",
+		"description": ""
+	},
+    {
         "name": "汉画漫画⬇⬇⬇",
         "fileName": "announcement",
         "key": "announcement",
