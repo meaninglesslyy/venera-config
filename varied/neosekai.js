@@ -2,7 +2,7 @@
 class NeoSekai extends ComicSource {
     name = "NeoSekai"
     key = "neosekai"
-    version = "1.2.1"
+    version = "1.3.2"
     minAppVersion = "1.6.0"
     url = "https://cdn.jsdelivr.net/gh/meaninglesslyy/venera-config@main/varied/neosekai.js"
 
@@ -16,11 +16,18 @@ class NeoSekai extends ComicSource {
         this.base = String(this.base || "").replace(/\/+$/, "")
     }
 
-    headers() {
-        return {
+    async headers() {
+        let h = {
             "Accept": "application/json",
             "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36",
         }
+        try {
+            let cookies = await Network.getCookies(this.base)
+            if (Array.isArray(cookies) && cookies.length) {
+                h["Cookie"] = cookies.map(c => c.name + "=" + c.value).join("; ")
+            }
+        } catch (e) {}
+        return h
     }
 
     async api(path, params) {
@@ -34,7 +41,7 @@ class NeoSekai extends ComicSource {
             }
             if (qs.length) url += (url.indexOf("?") >= 0 ? "&" : "?") + qs.join("&")
         }
-        let res = await Network.get(url, this.headers())
+        let res = await Network.get(url, await this.headers())
         if (res.status !== 200) {
             throw "NeoSekai HTTP " + res.status + " @ " + path
         }
@@ -146,6 +153,41 @@ class NeoSekai extends ComicSource {
             if (c) comics.push(c)
         }
         return { comics: comics, next: (data && data.next_cursor) || null }
+    }
+
+    account = {
+        login: async (account, pwd) => {
+            if (!account || !pwd) throw "账号和密码不能为空"
+            let body = JSON.stringify({ return_to: "/", login: account, password: pwd })
+            let res = await Network.post(
+                this.base + "/api/session/password",
+                {
+                    "Accept": "application/json",
+                    "Content-Type": "application/json",
+                    "Origin": this.base,
+                    "Referer": this.base + "/login",
+                    "x-acg-request": "1",
+                    "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36",
+                },
+                body
+            )
+            if (res.status === 401 || res.status === 403) throw "账号或密码错误"
+            if (res.status !== 200) throw "登录失败 (" + res.status + ")"
+            let json = null
+            try { json = JSON.parse(res.body) } catch (e) { throw "登录返回异常" }
+            if (!json || json.code !== 0) throw "登录失败：" + ((json && json.message) || "未知错误")
+            let data = json.data
+            if (data && data.token) this.saveData("session_token", data.token)
+            let user = (data && (data.account || data.user)) || data || null
+            if (user) this.saveData("account_info", JSON.stringify(user))
+            return "ok"
+        },
+        logout: () => {
+            this.deleteData("session_token")
+            this.deleteData("account_info")
+            Network.deleteCookies(this.base)
+        },
+        registerWebsite: "https://neosek.ai/register",
     }
 
     explore = [
@@ -470,6 +512,109 @@ class NeoSekai extends ComicSource {
             return { comics: comics, next: (data && data.next_cursor) || null }
         },
         optionList: [],
+    }
+
+    favorites = {
+        multiFolder: true,
+        addOrDelFavorite: async (comicId, folderId, isAdding) => {
+            let headers = await this.headers()
+            headers["x-acg-request"] = "1"
+            let fid = folderId != null ? String(folderId) : ""
+            if (!fid) {
+                let r = await Network.get(this.base + "/api/v1/me/collections", headers)
+                if (r.status === 401 || r.status === 403) throw "Login expired"
+                if (r.status !== 200) throw "获取收藏夹失败 (" + r.status + ")"
+                let j = JSON.parse(r.body)
+                let list = (j.data && j.data.items) || []
+                let def = null
+                for (let it of list) { if (it && it.is_default) { def = it; break } }
+                if (!def && list.length) def = list[0]
+                if (def && def.id != null) fid = String(def.id)
+            }
+            let base = this.base + "/api/v1/me/collections/" + encodeURIComponent(fid) + "/items"
+            if (isAdding) {
+                headers["Content-Type"] = "application/json"
+                let res = await Network.post(base, headers, JSON.stringify({ work_ids: [Number(comicId)] }))
+                if (res.status === 401 || res.status === 403) throw "Login expired"
+                if (res.status !== 200) throw "收藏操作失败 (" + res.status + ")"
+                let json = null
+                try { json = JSON.parse(res.body) } catch (e) {}
+                if (json && json.code !== 0) throw "收藏操作失败：" + (json.message || "")
+            } else {
+                let res = await Network.delete(base + "/" + encodeURIComponent(String(comicId)), headers)
+                if (res.status === 401 || res.status === 403) throw "Login expired"
+                if (res.status !== 200) throw "取消收藏失败 (" + res.status + ")"
+                let json = null
+                try { json = JSON.parse(res.body) } catch (e) {}
+                if (json && json.code !== 0) throw "取消收藏失败：" + (json.message || "")
+            }
+            return "ok"
+        },
+        loadFolders: async (comicId) => {
+            let headers = await this.headers()
+            let res = await Network.get(this.base + "/api/v1/me/collections", headers)
+            if (res.status === 401 || res.status === 403) throw "Login expired"
+            if (res.status !== 200) throw "加载收藏夹失败 (" + res.status + ")"
+            let json = JSON.parse(res.body)
+            if (json.code !== 0) throw "加载收藏夹失败：" + (json.message || "")
+            let items = (json.data && json.data.items) || []
+            let folders = {}
+            for (let it of items) {
+                if (it && it.id != null) folders[String(it.id)] = it.name || ("收藏夹 " + it.id)
+            }
+            let favorited = []
+            if (comicId) {
+                try {
+                    let d = await this.api("/api/v1/works/" + encodeURIComponent(String(comicId)))
+                    let ids = (d && d.viewer && d.viewer.collection_ids) || []
+                    for (let x of ids) favorited.push(String(x))
+                } catch (e) {}
+            }
+            return { folders: folders, favorited: favorited }
+        },
+        addFolder: async (name) => {
+            let headers = await this.headers()
+            headers["Content-Type"] = "application/json"
+            headers["x-acg-request"] = "1"
+            let res = await Network.post(this.base + "/api/v1/me/collections", headers, JSON.stringify({ name: name }))
+            if (res.status === 401 || res.status === 403) throw "Login expired"
+            if (res.status !== 200) throw "新建收藏夹失败 (" + res.status + ")"
+            let json = null
+            try { json = JSON.parse(res.body) } catch (e) {}
+            if (json && json.code !== 0) throw "新建收藏夹失败：" + (json.message || "")
+            return "ok"
+        },
+        deleteFolder: async (folderId) => {
+            let headers = await this.headers()
+            headers["x-acg-request"] = "1"
+            let res = await Network.delete(this.base + "/api/v1/me/collections/" + encodeURIComponent(String(folderId)), headers)
+            if (res.status === 401 || res.status === 403) throw "Login expired"
+            if (res.status !== 200) throw "删除收藏夹失败 (" + res.status + ")"
+            let json = null
+            try { json = JSON.parse(res.body) } catch (e) {}
+            if (json && json.code !== 0) throw "删除收藏夹失败：" + (json.message || "")
+            return "ok"
+        },
+        loadNext: async (next, folder) => {
+            let headers = await this.headers()
+            let folderId = folder || ""
+            let url = this.base + "/api/v1/me/collections/" + encodeURIComponent(String(folderId)) + "/items?limit=20"
+            if (next) url += "&cursor=" + encodeURIComponent(next)
+            let res = await Network.get(url, headers)
+            if (res.status === 401 || res.status === 403) throw "Login expired"
+            if (res.status !== 200) throw "加载收藏夹失败 (" + res.status + ")"
+            let json = JSON.parse(res.body)
+            if (json.code !== 0) throw "加载收藏夹失败：" + (json.message || "")
+            let data = json.data || {}
+            let items = data.items || []
+            let comics = []
+            for (let it of items) {
+                let w = it && it.work ? it.work : it
+                let c = this.parseComic(w)
+                if (c) comics.push(c)
+            }
+            return { comics: comics, next: data.next_cursor || null }
+        },
     }
 
     comic = {
